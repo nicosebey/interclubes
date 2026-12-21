@@ -41,7 +41,7 @@ Acceptance:
 - [x] T6 [S3, S6, S7, S8] Panel del organizador: validación de listas, resolución de objeciones, vista del formato; aislamiento entre organizadores — commit: 905b917
 - [x] T7 Verificación: typecheck, lint, tests, build y recorrida en el navegador — commit: 02ad4bc
 
-- [ ] T8 [S3, S13] Organizar un torneo nuevo: editor de formatos, alta de torneo, equipos y capitanes, generación del fixture — commit: pending
+- [x] T8 [S3, S13] Organizar un torneo nuevo: editor de formatos, alta de torneo, equipos y capitanes, generación del fixture — commit: 8dd9b8e
 
 ## Log
 
