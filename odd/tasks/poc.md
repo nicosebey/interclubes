@@ -31,13 +31,13 @@ Acceptance:
 
 ## Tasks
 
-- [ ] T1 [S1] Metodología: `CLAUDE.md`, `docs/odd.md`, rutas de alto riesgo, hooks, agentes revisores, skills, CI y guardas de PR adaptados de Paily — commit: pending
-- [ ] T2 [S3, S7, S10] Modelo de datos (Prisma) multi-organizador con el formato como configuración, y seed con el preset estilo Uncas — commit: pending
-- [ ] T3 [S3, S5, S6] Dominio puro con tests: score válido, puntos por partido y serie, posiciones con desempates, elegibilidad de jugadores, límites por serie, validación de la lista de buena fe — commit: pending
-- [ ] T4 [S2, S4, S11] Sitio público — commit: pending
-- [ ] T5 [S2, S5, S6, S9] Panel del capitán: lista de buena fe, carga de resultados, confirmación y objeción — commit: pending
-- [ ] T6 [S3, S6, S7, S8] Panel del organizador: validación de listas, resolución de objeciones, vista del formato; aislamiento entre organizadores — commit: pending
-- [ ] T7 Verificación: typecheck, lint, tests, build y recorrida en el navegador — commit: pending
+- [x] T1 [S1] Metodología: `CLAUDE.md`, `docs/odd.md`, rutas de alto riesgo, hooks, agentes revisores, skills, CI y guardas de PR adaptados de Paily — commit: 859a531
+- [x] T2 [S3, S7, S10] Modelo de datos (Prisma) multi-organizador con el formato como configuración, y seed con el preset estilo Uncas — commit: 0235c66
+- [x] T3 [S3, S5, S6] Dominio puro con tests: score válido, puntos por partido y serie, posiciones con desempates, elegibilidad de jugadores, límites por serie, validación de la lista de buena fe — commit: 4907303
+- [x] T4 [S2, S4, S11] Sitio público — commit: ca61443
+- [x] T5 [S2, S5, S6, S9] Panel del capitán: lista de buena fe, carga de resultados, confirmación y objeción — commit: 79c5bd2
+- [x] T6 [S3, S6, S7, S8] Panel del organizador: validación de listas, resolución de objeciones, vista del formato; aislamiento entre organizadores — commit: 905b917
+- [x] T7 Verificación: typecheck, lint, tests, build y recorrida en el navegador — commit: 02ad4bc
 
 ## Log
 
@@ -50,3 +50,4 @@ Acceptance:
 - L7 (decision, agente; reversible): un server component no le pasa funciones ni componentes a uno de cliente (rompía el render con `component={Link}`). Los links usan `href` con `LinkComponent` de next/link en el tema de MUI, y los selectores con grupos van en un componente de cliente que recibe datos planos (`SelectorJugadores`).
 - L8 (decision, agente; reversible): una objeción solo se acepta mientras el resultado no se autoconfirmó por plazo.
 - L9 (evidence, 2026-12-21): recorrida en Chrome headless contra `next start` con los datos de demo: capitán confirma (quedan 2 de 3), objetar sin motivo pide el motivo, objetar con motivo pasa a OBJETADO; cargar un score incompleto ("6-3") lo rechaza; jugadores de Damas A en un partido Damas B/C se rechazan por categoría; jugadores válidos con "6-3 6-4" quedan PENDIENTE_CONFIRMACION con 4 jugadores; la organizadora corrige una objeción y aprueba una lista enviada; un capitán con lista en borrador suma un jugador y al enviar recibe los cupos faltantes por categoría. El otro organizador recibe 404 en el partido objetado y en la lista de la Liga de las Sierras. Capturas en la carpeta del proyecto `interclubes-poc/capturas/`.
+- L10 (evidence, 2026-12-21): `npm run verify` en `02ad4bc`: typecheck sin errores, lint sin problemas, 9/9 tests, build ok (16 rutas). Pendiente: `/pre-pr-audit` y revisores independientes (el PR toca rutas de alto riesgo), a correr con el harness activo.
