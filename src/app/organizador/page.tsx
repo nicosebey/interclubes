@@ -29,6 +29,10 @@ export default async function PanelOrganizador() {
         <Typography variant="overline" color="text.secondary">Panel de la organización</Typography>
         <Typography variant="h1">{organizador?.nombre}</Typography>
         <Typography color="text.secondary">Solo ves los torneos, equipos y jugadores de tu organización.</Typography>
+        <Stack direction="row" spacing={1} sx={{ mt: 1.5 }}>
+          <Button variant="contained" href="/organizador/torneos/nuevo">Nuevo torneo</Button>
+          <Button variant="outlined" href="/organizador/formatos">Formatos</Button>
+        </Stack>
       </Box>
 
       <Grid container spacing={2}>
@@ -79,7 +83,8 @@ export default async function PanelOrganizador() {
               <Typography variant="body2" color="text.secondary">Formato: {t.formato.nombre}</Typography>
             </Box>
             <Stack direction="row" spacing={1}>
-              <Button size="small" href={`/torneos/${t.slug}/formato`}>Ver formato</Button>
+              <Button size="small" variant="contained" href={`/organizador/torneos/${t.id}`}>Administrar</Button>
+              <Button size="small" href={`/organizador/formatos/${t.formatoId}`}>Formato</Button>
               <Button size="small" variant="outlined" href={`/torneos/${t.slug}`}>Sitio público</Button>
             </Stack>
           </Stack>

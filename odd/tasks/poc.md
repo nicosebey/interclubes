@@ -18,6 +18,7 @@ Palabras del usuario, textuales (2026-12-16 a 2026-12-21):
 - S10 (¿reglas propias o preset?): "estilo uncas"
 - S11 (filtros): "en la version desktop si estan buenos los filtros"
 - S12 (pagos de inscripción): "no" — "SE PODRIA SEGUIR CON PAILY (mi app)"
+- S13 (2026-12-21, probando la POC): "no tengo nada para organizar un nuevo torneo (y armar la configuracion)"
 
 Acceptance:
 - `npm run setup && npm run dev` levanta la POC con datos de demo, sin cuentas ni servicios externos.
@@ -26,6 +27,7 @@ Acceptance:
 - Organizador: aprueba u observa listas, resuelve resultados objetados y ve el formato del torneo (S3, S6).
 - El formato (categorías, tipos de partido, plantilla de la serie, puntuación, desempates, límites) es configuración en la base, no código; el seed trae el preset estilo Uncas (S3, S10).
 - Dos organizadores en la demo: ninguno ve ni modifica datos del otro (S7, S8).
+- Organizador: crea formatos (copiando uno o de cero) y los edita mientras ningún torneo que los usa empezó; crea un torneo con un formato completo, da de alta equipos con su capitán y genera el fixture todos contra todos con los equipos de lista aprobada (S13).
 - Sin streaming, sin resultados en vivo, sin pagos (S4, S12).
 - Las reglas de puntuación, posiciones, score válido, elegibilidad y lista de buena fe tienen un test cada una, y `npm test`, `npm run typecheck`, `npm run lint` y `npm run build` pasan.
 
@@ -39,6 +41,8 @@ Acceptance:
 - [x] T6 [S3, S6, S7, S8] Panel del organizador: validación de listas, resolución de objeciones, vista del formato; aislamiento entre organizadores — commit: 905b917
 - [x] T7 Verificación: typecheck, lint, tests, build y recorrida en el navegador — commit: 02ad4bc
 
+- [ ] T8 [S3, S13] Organizar un torneo nuevo: editor de formatos, alta de torneo, equipos y capitanes, generación del fixture — commit: pending
+
 ## Log
 
 - L1 (user, 2026-12-21, pedido original): S1, textual.
@@ -51,3 +55,7 @@ Acceptance:
 - L8 (decision, agente; reversible): una objeción solo se acepta mientras el resultado no se autoconfirmó por plazo.
 - L9 (evidence, 2026-12-21): recorrida en Chrome headless contra `next start` con los datos de demo: capitán confirma (quedan 2 de 3), objetar sin motivo pide el motivo, objetar con motivo pasa a OBJETADO; cargar un score incompleto ("6-3") lo rechaza; jugadores de Damas A en un partido Damas B/C se rechazan por categoría; jugadores válidos con "6-3 6-4" quedan PENDIENTE_CONFIRMACION con 4 jugadores; la organizadora corrige una objeción y aprueba una lista enviada; un capitán con lista en borrador suma un jugador y al enviar recibe los cupos faltantes por categoría. El otro organizador recibe 404 en el partido objetado y en la lista de la Liga de las Sierras. Capturas en la carpeta del proyecto `interclubes-poc/capturas/`.
 - L10 (evidence, 2026-12-21): `npm run verify` en `02ad4bc`: typecheck sin errores, lint sin problemas, 9/9 tests, build ok (16 rutas). Pendiente: `/pre-pr-audit` y revisores independientes (el PR toca rutas de alto riesgo), a correr con el harness activo.
+- L11 (user, 2026-12-21): S13, textual, al probar la POC.
+- L12 (decision, agente; reversible): el formato se edita mientras ningún torneo que lo usa salió de inscripción; después queda fijo y se duplica (la propuesta dice "el formato queda fijo una vez que empieza el torneo"). Del formato se editan reglas, categorías (código y género fijos una vez creadas), tipos de partido (agregar y quitar) y la plantilla de la serie (agregar y quitar). El fixture usa solo los equipos con lista aprobada, una fecha por semana, solo ida o ida y vuelta; los bonus se sortean por serie con la cantidad del formato.
+- L13 (decision, agente; reversible): `FormAccion` ya no usa `action` del form: React 19 vacía los campos después de cada envío, también cuando la validación falla. Ahora los campos quedan si hay error y se vuelven a montar con los datos del servidor si sale bien.
+- L14 (evidence, 2026-12-21): recorrida en Chrome headless: copia de "Estilo Uncas" queda completa; formato vacío "Relámpago" armado de cero (reglas, categoría con cupos invertidos rechazada y después aceptada, tipo singles, partido en la serie) queda completo; torneo "Relámpago de Verano" creado, dos equipos con capitán, fixture rechazado sin listas aprobadas, los capitanes envían, la organizadora aprueba y el fixture genera 1 serie y pasa a "en juego", visible en el sitio público. El otro organizador recibe 404 en el formato y en el torneo. `npm run verify`: 18/18 tests, typecheck, lint y build en verde.

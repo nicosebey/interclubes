@@ -3,6 +3,7 @@
 // Organizador 1: formato "Estilo Uncas" (S10), un torneo en juego y otro en inscripción.
 // Organizador 2: un formato corto, para mostrar que el formato es configurable (S3).
 import "dotenv/config";
+import { todosContraTodos } from "../src/domain/fixture";
 import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { validarScore } from "../src/domain/score";
@@ -217,23 +218,6 @@ function elegirJugadores(
   return elegidos;
 }
 
-/** Todos contra todos (método del círculo). */
-function roundRobin<T>(equipos: T[]): [T, T][][] {
-  const lista = [...equipos];
-  const fechas: [T, T][][] = [];
-  for (let f = 0; f < lista.length - 1; f++) {
-    const fecha: [T, T][] = [];
-    for (let i = 0; i < lista.length / 2; i++) {
-      const a = lista[i];
-      const b = lista[lista.length - 1 - i];
-      fecha.push(f % 2 === 0 ? [a, b] : [b, a]);
-    }
-    fechas.push(fecha);
-    lista.splice(1, 0, lista.pop() as T);
-  }
-  return fechas;
-}
-
 type Escenario = "CONFIRMADA" | "EN_CURSO" | "PROGRAMADA";
 
 async function crearSerie(
@@ -341,7 +325,7 @@ async function main() {
     capitanes.set(p.equipoId, u.id);
   }
 
-  const fechas = roundRobin(planteles1);
+  const fechas = todosContraTodos(planteles1);
   const primerSabado = new Date("2026-11-07T12:00:00Z");
   for (const [n, fecha] of fechas.entries()) {
     const inicio = new Date(primerSabado.getTime() + n * 7 * 86_400_000);
@@ -372,7 +356,7 @@ async function main() {
     const u = await db.usuario.create({ data: { nombre: `Capitán de ${equiposOrg2[i].nombre}`, email: `capitan.${equiposOrg2[i].sigla.toLowerCase()}@copa-costa.demo`, rol: "CAPITAN", organizadorId: org2.id, equipoId: p.equipoId } });
     capitanes2.set(p.equipoId, u.id);
   }
-  const fechas2 = roundRobin(planteles2);
+  const fechas2 = todosContraTodos(planteles2);
   for (const [n, fecha] of fechas2.entries()) {
     const inicio = new Date(new Date("2026-12-05T12:00:00Z").getTime() + n * 7 * 86_400_000);
     for (const [a, b] of fecha) await crearSerie(costa.id, n + 1, inicio, a, b, f2, FORMATO_CORTO, n < 2 ? "CONFIRMADA" : "PROGRAMADA", capitanes2);

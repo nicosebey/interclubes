@@ -71,3 +71,34 @@ export async function partidoParaOrganizador(partidoId: string, organizadorId: s
     },
   });
 }
+
+export async function formatosDelOrganizador(organizadorId: string) {
+  return db.formato.findMany({
+    where: { organizadorId },
+    include: { torneos: true, _count: { select: { categorias: true, plantilla: true } } },
+    orderBy: { nombre: "asc" },
+  });
+}
+
+export async function formatoParaEditar(formatoId: string, organizadorId: string) {
+  return db.formato.findFirst({
+    where: { id: formatoId, organizadorId },
+    include: {
+      torneos: true,
+      categorias: { orderBy: [{ genero: "asc" }, { nivel: "asc" }] },
+      tiposPartido: { include: { lugares: { orderBy: { posicion: "asc" } } }, orderBy: { nombre: "asc" } },
+      plantilla: { include: { tipoPartido: true }, orderBy: { orden: "asc" } },
+    },
+  });
+}
+
+export async function torneoParaOrganizar(torneoId: string, organizadorId: string) {
+  return db.torneo.findFirst({
+    where: { id: torneoId, organizadorId },
+    include: {
+      formato: { include: { categorias: { orderBy: [{ genero: "asc" }, { nivel: "asc" }] } } },
+      equipos: { include: { usuarios: true, _count: { select: { inscripciones: true } } }, orderBy: { nombre: "asc" } },
+      _count: { select: { series: true } },
+    },
+  });
+}

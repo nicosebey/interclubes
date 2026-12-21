@@ -22,7 +22,8 @@ npm run dev     # http://localhost:3000
 2. **Capitán**: en *Entrar (demo)* elegir *Capitán de Atlético Sierras*. Tiene resultados del rival para confirmar u objetar en la fecha 4 y partidos para cargar (jugadores de cada lado y sets; la app valida el score, las categorías y los límites por serie).
 3. **Lista de buena fe**: *Capitán de Raqueta Norte (Otoño)* tiene la lista en borrador. Puede sumar y quitar jugadores y enviarla; la app avisa qué cupos por categoría faltan.
 4. **Organizadora**: *Laura Méndez* valida la lista enviada por Atlético Sierras (Otoño), resuelve el resultado objetado (confirmar, corregir o anular) y ve el formato de cada torneo.
-5. **Aislamiento**: *Jorge Ríos* organiza otro torneo (Copa de la Costa, con un formato corto distinto) y no ve nada de la Liga de las Sierras, aunque un jugador juegue en ambos.
+5. **Organizar un torneo nuevo**: como *Laura Méndez*, en *Formatos* copiá "Estilo Uncas" o armá uno de cero (reglas, categorías, tipos de partido y partidos de la serie). Después *Nuevo torneo*, sumá los equipos con su capitán (cada capitán aparece en `/demo` para entrar y enviar su lista), aprobá las listas y generá el fixture.
+6. **Aislamiento**: *Jorge Ríos* organiza otro torneo (Copa de la Costa, con un formato corto distinto) y no ve nada de la Liga de las Sierras, aunque un jugador juegue en ambos.
 
 ## Qué hay en la POC
 
@@ -30,7 +31,7 @@ npm run dev     # http://localhost:3000
 - Multi-organizador; un jugador único por DNI con una inscripción por torneo.
 - Resultados cargados por un capitán y confirmados por el rival (u objetados y resueltos por la organización); solo los confirmados suman.
 
-Fuera de alcance de la POC: login real (hay un selector de usuario de demo), creación de torneos y formatos desde la UI, fixture automático, playoffs, sanciones y formaciones. Están en el plan por etapas de la propuesta.
+Fuera de alcance de la POC: login real (hay un selector de usuario de demo), zonas, playoffs, sanciones y formaciones. Están en el plan por etapas de la propuesta.
 
 ## Desarrollo
 
