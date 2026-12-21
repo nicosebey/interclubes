@@ -1,0 +1,28 @@
+{
+  "humanOwned": [
+    ".claude/hooks/",
+    ".claude/settings.json",
+    ".github/workflows/",
+    ".github/scripts/",
+    "CLAUDE.md",
+    "docs/odd.md"
+  ],
+  "highRisk": [
+    "src/domain/score.ts",
+    "src/domain/puntuacion.ts",
+    "src/domain/elegibilidad.ts",
+    "src/domain/lista.ts",
+    "src/server/sesion.ts",
+    "src/server/panel.ts",
+    "src/server/acciones/",
+    "prisma/schema.prisma",
+    "prisma/migrations/",
+    "prisma.config.ts",
+    "next.config.ts",
+    "package.json",
+    "package-lock.json",
+    ".env.example",
+    ".claude/",
+    ".github/"
+  ]
+}

@@ -1,0 +1,41 @@
+# Typecheck, lint, tests and build on every PR that changes more than docs, and on pushes to develop/main (docs/odd.md §7).
+# The label and PR-body checks live in odd-pr-guards.yml, so editing the body or a label doesn't re-run these.
+name: ci
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    # A PR that only changes docs has nothing to typecheck or test (docs/odd.md §5, passive tier).
+    paths-ignore: ['**/*.md', 'docs/**', 'odd/**']
+  push:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: typecheck, lint, tests and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Only a local SQLite file: no secrets in CI.
+    env:
+      DATABASE_URL: file:./prisma/ci.db
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Migrations and demo data
+        run: npx prisma migrate deploy && npx prisma db seed
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run test
+      - run: npm run build
