@@ -1,0 +1,240 @@
+// Modelo de datos de la plataforma de torneos interclubes.
+// Tres grupos: cuenta (organizador y usuarios), configuración del torneo (formato) y competencia.
+// Los valores de tipo enum se guardan como String (SQLite en la POC) y se validan en src/domain/tipos.ts.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+// ---------- Cuenta ----------
+
+model Organizador {
+  id        String    @id @default(cuid())
+  nombre    String
+  slug      String    @unique
+  ciudad    String
+  usuarios  Usuario[]
+  formatos  Formato[]
+  torneos   Torneo[]
+  createdAt DateTime  @default(now())
+}
+
+model Usuario {
+  id            String      @id @default(cuid())
+  nombre        String
+  email         String      @unique
+  rol           String // ORGANIZADOR | CAPITAN
+  organizadorId String
+  organizador   Organizador @relation(fields: [organizadorId], references: [id])
+  equipoId      String?
+  equipo        Equipo?     @relation(fields: [equipoId], references: [id])
+
+  partidosCargados    Partido[] @relation("cargadoPor")
+  partidosConfirmados Partido[] @relation("confirmadoPor")
+}
+
+// ---------- Configuración (el formato del torneo) ----------
+
+model Formato {
+  id                   String      @id @default(cuid())
+  organizadorId        String
+  organizador          Organizador @relation(fields: [organizadorId], references: [id])
+  nombre               String
+  descripcion          String
+  puntosVictoria       Int
+  puntosVictoriaBonus  Int
+  puntosDerrota        Int
+  bonusPorSerie        Int
+  // null = la serie se juega completa; un número = la serie termina cuando un equipo llega a ese puntaje.
+  cierreSeriePuntos    Int?
+  // Criterios de desempate, en orden, separados por coma: SERIES_GANADAS, PUNTOS, DIF_SETS, DIF_GAMES.
+  desempates           String
+  maxSubidaCategorias  Int
+  setsParaGanar        Int
+  superTiebreakDecisivo Boolean
+  horasAutoconfirmacion Int
+
+  categorias   Categoria[]
+  tiposPartido TipoPartido[]
+  plantilla    PlantillaPartido[]
+  torneos      Torneo[]
+}
+
+model Categoria {
+  id               String  @id @default(cuid())
+  formatoId        String
+  formato          Formato @relation(fields: [formatoId], references: [id])
+  codigo           String
+  nombre           String
+  genero           String // M | F
+  // Menor número = categoría más alta. Un jugador puede subir hasta Formato.maxSubidaCategorias niveles.
+  nivel            Int
+  minJugadores     Int
+  maxJugadores     Int
+  maxPartidosSerie Int
+
+  inscripciones Inscripcion[]
+
+  @@unique([formatoId, codigo])
+}
+
+model TipoPartido {
+  id        String  @id @default(cuid())
+  formatoId String
+  formato   Formato @relation(fields: [formatoId], references: [id])
+  codigo    String
+  nombre    String
+  // Un lugar por jugador de cada lado: 1 en singles, 2 en dobles.
+  lugares   LugarTipoPartido[]
+  plantilla PlantillaPartido[]
+  partidos  Partido[]
+
+  @@unique([formatoId, codigo])
+}
+
+model LugarTipoPartido {
+  id            String      @id @default(cuid())
+  tipoPartidoId String
+  tipoPartido   TipoPartido @relation(fields: [tipoPartidoId], references: [id])
+  posicion      Int
+  genero        String // M | F
+  // Códigos de categoría aceptados en este lugar, separados por coma.
+  categorias    String
+}
+
+model PlantillaPartido {
+  id            String      @id @default(cuid())
+  formatoId     String
+  formato       Formato     @relation(fields: [formatoId], references: [id])
+  orden         Int
+  dia           String // SABADO | DOMINGO
+  hora          String
+  tipoPartidoId String
+  tipoPartido   TipoPartido @relation(fields: [tipoPartidoId], references: [id])
+
+  @@unique([formatoId, orden])
+}
+
+// ---------- Competencia ----------
+
+model Torneo {
+  id            String      @id @default(cuid())
+  organizadorId String
+  organizador   Organizador @relation(fields: [organizadorId], references: [id])
+  formatoId     String
+  formato       Formato     @relation(fields: [formatoId], references: [id])
+  nombre        String
+  slug          String      @unique
+  temporada     String
+  estado        String // INSCRIPCION | EN_JUEGO | TERMINADO
+
+  equipos       Equipo[]
+  series        Serie[]
+  inscripciones Inscripcion[]
+}
+
+model Equipo {
+  id           String  @id @default(cuid())
+  torneoId     String
+  torneo       Torneo  @relation(fields: [torneoId], references: [id])
+  nombre       String
+  sigla        String
+  club         String
+  zona         String
+  // Lista de buena fe: BORRADOR | ENVIADA | APROBADA | OBSERVADA
+  estadoLista  String
+  observacion  String?
+
+  inscripciones   Inscripcion[]
+  usuarios        Usuario[]
+  seriesLocal     Serie[] @relation("local")
+  seriesVisitante Serie[] @relation("visitante")
+}
+
+model Jugador {
+  id       String @id @default(cuid())
+  nombre   String
+  apellido String
+  genero   String // M | F
+  // Identifica a la persona en toda la plataforma (un jugador puede jugar torneos de distintos organizadores).
+  dni      String @unique
+
+  inscripciones Inscripcion[]
+}
+
+model Inscripcion {
+  id          String    @id @default(cuid())
+  torneoId    String
+  torneo      Torneo    @relation(fields: [torneoId], references: [id])
+  equipoId    String
+  equipo      Equipo    @relation(fields: [equipoId], references: [id])
+  jugadorId   String
+  jugador     Jugador   @relation(fields: [jugadorId], references: [id])
+  categoriaId String
+  categoria   Categoria @relation(fields: [categoriaId], references: [id])
+  rol         String // JUGADOR | CAPITAN | SUBCAPITAN
+
+  partidos PartidoJugador[]
+
+  // Un jugador está en un solo equipo por torneo.
+  @@unique([torneoId, jugadorId])
+}
+
+model Serie {
+  id                String   @id @default(cuid())
+  torneoId          String
+  torneo            Torneo   @relation(fields: [torneoId], references: [id])
+  numeroFecha       Int
+  fechaInicio       DateTime
+  equipoLocalId     String
+  equipoLocal       Equipo   @relation("local", fields: [equipoLocalId], references: [id])
+  equipoVisitanteId String
+  equipoVisitante   Equipo   @relation("visitante", fields: [equipoVisitanteId], references: [id])
+
+  partidos Partido[]
+}
+
+model Partido {
+  id            String      @id @default(cuid())
+  serieId       String
+  serie         Serie       @relation(fields: [serieId], references: [id])
+  orden         Int
+  dia           String
+  hora          String
+  tipoPartidoId String
+  tipoPartido   TipoPartido @relation(fields: [tipoPartidoId], references: [id])
+  esBonus       Boolean
+  // PROGRAMADO | PENDIENTE_CONFIRMACION | CONFIRMADO | OBJETADO
+  estado        String
+  ganador       String? // LOCAL | VISITANTE
+  // Sets del lado local primero, por ejemplo "6-3 4-6 10-8". Vacío en un W.O.
+  sets          String?
+  esWO          Boolean     @default(false)
+  motivoObjecion String?
+
+  cargadoPorId    String?
+  cargadoPor      Usuario?  @relation("cargadoPor", fields: [cargadoPorId], references: [id])
+  cargadoEn       DateTime?
+  confirmadoPorId String?
+  confirmadoPor   Usuario?  @relation("confirmadoPor", fields: [confirmadoPorId], references: [id])
+  confirmadoEn    DateTime?
+
+  jugadores PartidoJugador[]
+
+  @@unique([serieId, orden])
+}
+
+model PartidoJugador {
+  partidoId     String
+  partido       Partido     @relation(fields: [partidoId], references: [id], onDelete: Cascade)
+  inscripcionId String
+  inscripcion   Inscripcion @relation(fields: [inscripcionId], references: [id])
+  lado          String // LOCAL | VISITANTE
+
+  @@id([partidoId, inscripcionId])
+}
