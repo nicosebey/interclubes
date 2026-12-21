@@ -1,0 +1,47 @@
+name: Validate PR Title
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+jobs:
+  validate:
+    name: Check PR title format
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate PR title
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const title = context.payload.pull_request.title;
+
+            // Valid pattern: [TYPE] Description (#number) — number is optional
+            const validPattern = /^\[(FEAT|FIX|CHORE|REFACTOR|DOCS|HOTFIX|TEST)\]\s+.+/i;
+
+            if (!validPattern.test(title)) {
+              const message = [
+                `❌ **PR title doesn't follow the convention.**`,
+                '',
+                'Expected format: `[TYPE] Description (#issue-number)`',
+                '',
+                'Examples:',
+                '- `[FEAT] Add user authentication (#42)`',
+                '- `[FIX] Handle login timeout (#15)`',
+                '- `[CHORE] Update dependencies (#88)`',
+                '',
+                'Valid types: `FEAT`, `FIX`, `CHORE`, `REFACTOR`, `DOCS`, `HOTFIX`, `TEST`',
+                '',
+                '_Edit the PR title to fix this._'
+              ].join('\n');
+
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.payload.pull_request.number,
+                body: message
+              });
+
+              core.setFailed(`PR title "${title}" does not match the required format.`);
+            } else {
+              console.log(`PR title "${title}" is valid.`);
+            }

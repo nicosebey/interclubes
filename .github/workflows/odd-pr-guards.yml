@@ -1,0 +1,106 @@
+# Copied from Paily (docs/odd.md, credits): same rules, same paths file.
+# PR checks that depend on labels and on the PR body (docs/odd.md §6 and §7). Both match the PR's diff against
+# the path lists in .claude/hooks/odd-paths.json with .github/scripts/odd-paths-touched.sh.
+# pull_request_target: GitHub runs the default branch's copy of this file, the lists and the script are checked out
+# from the default branch too, and the PR head is only read with git as data (never installed or run), so a PR
+# can't change the rules it is checked against. Consequence: a change to these rules applies once it is merged.
+name: odd-pr-guards
+
+on:
+  pull_request_target:
+    types: [opened, edited, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+jobs:
+  human-owned:
+    name: guardrail changes carry the human-approved label
+    runs-on: ubuntu-latest
+    # One run at a time per PR, in event order, so a label removal lands before the next run reads the labels.
+    concurrency:
+      group: odd-guard-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      pull-requests: write # to remove a human-approved label that predates new commits
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0 # credentials stay for the fetch below (the repo is private); only default-branch code runs here
+      - name: Fetch the PR head as data
+        env:
+          PR: ${{ github.event.pull_request.number }}
+        run: git fetch --no-tags origin "+refs/pull/$PR/head:refs/remotes/pr/head"
+      - name: Require the human-approved label when needed
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          ACTION: ${{ github.event.action }}
+          ADDED_LABEL: ${{ github.event.label.name }}
+          SENDER_TYPE: ${{ github.event.sender.type }}
+          SENDER: ${{ github.event.sender.login }}
+          PR: ${{ github.event.pull_request.number }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          touched=$(bash .github/scripts/odd-paths-touched.sh humanOwned "$BASE" "$HEAD")
+          if [ -z "$touched" ]; then
+            echo "No human-owned paths changed."
+            exit 0
+          fi
+          echo "Human-owned paths changed:"
+          head -n 20 <<<"$touched"
+          # The approval is the act of adding the label, by a person, on this head. Any other event
+          # (push, body edit, reopen, another label) removes it, so the label never outlives what was reviewed.
+          if [ "$ACTION" = "labeled" ] && [ "$ADDED_LABEL" = "human-approved" ] && [ "$SENDER_TYPE" = "User" ]; then
+            echo "Approved by $SENDER for $HEAD."
+            exit 0
+          fi
+          # grep without -q reads all of gh's output: an early exit could SIGPIPE gh and, under pipefail, make a
+          # present label look absent, so it would never be removed.
+          if gh pr view "$PR" --json labels -q '.labels[].name' | grep -x human-approved >/dev/null; then
+            gh pr edit "$PR" --remove-label human-approved
+            echo "The PR changed after the approval ($ACTION): the human-approved label was removed. Add it again to approve this head."
+          else
+            echo "These changes need the 'human-approved' label (only the human adds it, as the last step)."
+          fi
+          exit 1
+
+  pre-pr-audit:
+    name: high-risk changes carry an approved pre-PR audit
+    # Dependabot PRs are exempt (validate-branch-name.yml exempts their branches too).
+    if: github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+      - name: Fetch the PR head as data
+        env:
+          PR: ${{ github.event.pull_request.number }}
+        run: git fetch --no-tags origin "+refs/pull/$PR/head:refs/remotes/pr/head"
+      - name: Check the audit line in the PR body when the diff is high-risk
+        env:
+          BODY: ${{ github.event.pull_request.body }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          touched=$(bash .github/scripts/odd-paths-touched.sh highRisk "$BASE" "$HEAD_SHA")
+          if [ -z "$touched" ]; then
+            echo "No high-risk paths changed: this PR needs no pre-PR audit."
+            exit 0
+          fi
+          echo "High-risk paths changed:"
+          head -n 20 <<<"$touched"
+          if grep -qF "Pre-PR audit: APPROVED $HEAD_SHA" <<<"$BODY"; then
+            echo "Audit approved for $HEAD_SHA."
+          else
+            echo "The PR body must contain 'Pre-PR audit: APPROVED $HEAD_SHA'."
+            echo "New commits after the audit change the head SHA: run /pre-pr-audit again and update the PR body."
+            exit 1
+          fi

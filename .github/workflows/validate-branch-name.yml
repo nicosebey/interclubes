@@ -1,0 +1,53 @@
+name: Validate Branch Name
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+jobs:
+  validate:
+    name: Check branch naming convention
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate branch name
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const branch = context.payload.pull_request.head.ref;
+            const baseBranch = context.payload.pull_request.base.ref;
+
+            // Skip validation for dependabot, release, and main/develop branches
+            const skipPatterns = [/^dependabot\//, /^release\//, /^main$/, /^develop$/, /^master$/];
+            if (skipPatterns.some(p => p.test(branch))) {
+              console.log(`Branch "${branch}" is exempt from naming validation.`);
+              return;
+            }
+
+            // Valid pattern: type/number-description
+            const validPattern = /^(feature|fix|chore|refactor|docs|hotfix|test)\/\d+-[a-z0-9-]+$/;
+
+            if (!validPattern.test(branch)) {
+              const message = [
+                `❌ **Branch name \`${branch}\` doesn't follow the convention.**`,
+                '',
+                'Expected format: `<type>/<issue-number>-<description>`',
+                '',
+                'Examples:',
+                '- `feature/42-user-authentication`',
+                '- `fix/15-login-timeout`',
+                '- `chore/88-update-dependencies`',
+                '',
+                'Valid types: `feature`, `fix`, `chore`, `refactor`, `docs`, `hotfix`, `test`'
+              ].join('\n');
+
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.payload.pull_request.number,
+                body: message
+              });
+
+              core.setFailed(`Branch name "${branch}" does not match pattern: type/number-description`);
+            } else {
+              console.log(`Branch name "${branch}" is valid.`);
+            }
